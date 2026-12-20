@@ -1,0 +1,39 @@
+name: Build GhostHubDebug ASI
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Download Dear ImGui Automatically
+      run: |
+        git clone --depth 1 https://github.com/ocornut/imgui.git imgui_repo
+        Copy-Item imgui_repo/*.h .
+        Copy-Item imgui_repo/*.cpp .
+        Copy-Item imgui_repo/backends/imgui_impl_dx9.h .
+        Copy-Item imgui_repo/backends/imgui_impl_dx9.cpp .
+        Copy-Item imgui_repo/backends/imgui_impl_win32.h .
+        Copy-Item imgui_repo/backends/imgui_impl_win32.cpp .
+
+    - name: Setup MSVC Compiler (x86 / 32-bit for Manhunt 2)
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x86
+
+    - name: Compile GhostHubDebug.asi
+      run: |
+        cl /O2 /LD /EHsc /I. dllmain.cpp imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp imgui_impl_dx9.cpp imgui_impl_win32.cpp user32.lib d3d9.lib psapi.lib /Fe:GhostHubDebug.asi
+
+    - name: Upload GhostHubDebug.asi Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: GhostHubDebug-ASI-Release
+        path: GhostHubDebug.asi
